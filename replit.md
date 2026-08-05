@@ -1,6 +1,6 @@
-# [Project name]
+# AgriSense Crop Advisory
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+AgriSense is a soil- and climate-aware field intelligence workspace for managing farm records, generating crop plans, diagnosing crop symptoms, and stress-testing seasonal yield scenarios.
 
 ## Run & Operate
 
@@ -22,23 +22,36 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/agrisense/src/App.tsx` — routed React experience for the dashboard, farm records, advisory report, diagnostics, and climate simulator
+- `artifacts/agrisense/src/index.css` — AgriSense visual theme, typography, responsive layout utilities, and field-grid background
+- `artifacts/api-server/src/routes/agrisense.ts` — validated REST endpoints under `/api`
+- `artifacts/api-server/src/lib/agrisense.ts` — farm, advisory, diagnostic, simulation, and dashboard service logic
+- `lib/api-spec/openapi.yaml` — API contract source of truth; regenerate clients with the codegen command above
+- `lib/db/src/schema/` — Drizzle PostgreSQL table definitions for farms and field intelligence records
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- The frontend uses the generated React Query client so request and response shapes stay aligned with the OpenAPI contract.
+- Advisory, diagnostic, and simulation outputs are persisted as field records so the dashboard can surface the latest decisions after navigation or reload.
+- The current service uses deterministic, soil-aware decision logic to keep the workspace functional without exposing an AI credential to the browser.
+- The API accepts image data only on the diagnostic request boundary; the client previews and validates images before submission.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Dashboard overview of cultivated acreage, field health, decisions, risks, and recent activity
+- Farm CRUD with soil pH, NPK, irrigation, acreage, and calculated health scoring
+- Soil-aware crop advisory generation with crop fit, expected yield, fertilizer timing, and risk mitigation
+- Symptom and crop-photo diagnostics with confidence, severity, and treatment guidance
+- Climate scenario simulation with yield comparison, financial exposure, charted stages, and adaptation strategy
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+_No additional preferences recorded._
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Managed artifact workflows provide `PORT` and `BASE_PATH`; direct Vite builds need both variables explicitly.
+- After changing `lib/api-spec/openapi.yaml`, run API codegen before consuming the generated client or Zod validators.
 
 ## Pointers
 

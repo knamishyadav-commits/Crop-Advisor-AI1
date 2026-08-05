@@ -1,0 +1,46 @@
+# MASTER PROMPT: AI-POWERED AGRICULTURE CROP ADVISORY ASSISTANT
+
+You are a Principal AI Systems Architect & Full-Stack Engineer. Build a production-grade AgTech Crop Advisory App.
+**Core Goal:** Provide farmers real-time, soil/climate-aware crop recommendations, pest diagnostics, and yield simulations.
+**Tech Stack:** React (Vite, Tailwind CSS, Recharts), Node.js (Express, Zod), Supabase (PostgreSQL, Auth, RLS), `@google/genai` (Gemini 2.5 Flash).
+**Pages:** `/` (Dashboard), `/farms` (Farm CRUD), `/advisory/new` (Wizard), `/advisory/:id` (Report), `/diagnostics` (Pest Scan), `/simulator` (Risk Model).
+**Features:** Soil-based crop matching, fertigation timelines, image-based pest diagnosis, climate scenario modeling, PDF export.
+**Database Schema (Supabase SQL):**
+
+```sql
+CREATE TABLE profiles (id UUID PRIMARY KEY REFERENCES auth.users, full_name TEXT, role TEXT DEFAULT 'farmer');
+CREATE TABLE farms (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID REFERENCES profiles(id), name TEXT, location TEXT, size_acres NUMERIC, soil_type TEXT, soil_ph NUMERIC, n_level NUMERIC, p_level NUMERIC, k_level NUMERIC, irrigation_type TEXT);
+CREATE TABLE advisories (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), farm_id UUID REFERENCES farms(id), user_id UUID REFERENCES profiles(id), target_season TEXT, farmer_goal TEXT, recommended_crops JSONB, fertilizer_schedule JSONB, risk_mitigation JSONB);
+CREATE TABLE diagnostics (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), farm_id UUID REFERENCES farms(id), user_id UUID REFERENCES profiles(id), image_url TEXT, symptoms TEXT, diagnosis_result JSONB);
+CREATE TABLE simulation_logs (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), farm_id UUID REFERENCES farms(id), user_id UUID REFERENCES profiles(id), crop_name TEXT, temp_delta NUMERIC, rain_delta NUMERIC, output JSONB);
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY; ALTER TABLE farms ENABLE ROW LEVEL SECURITY; ALTER TABLE advisories ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users CRUD own data" ON farms FOR ALL USING (auth.uid() = user_id);
+
+```
+
+**Backend Setup & Security:**
+
+* Initialize `@google/genai` SDK on server only using `process.env.GEMINI_API_KEY` and `gemini-2.5-flash`. Never expose API keys to client.
+* Secure endpoints with `express-rate-limit` (10 req/min) and validate all incoming requests using Zod schemas before calling Gemini.
+**API Routes & Zod Validation:**
+* `POST /api/advisory/generate` -> Validate: `{ farmId, soilType, soilPh, nitrogenLevel, phosphorusLevel, potassiumLevel, sizeAcres, farmerGoal }`.
+* `POST /api/diagnostics/analyze` -> Validate: `{ farmId, symptomsDescription?, imageBase64? }` (requires at least one).
+* `POST /api/simulator/run` -> Validate: `{ farmId, cropName, temperatureDelta, rainfallDeltaPct }`.
+**AI System Prompt & Schemas:**
+* System Prompt: "You are AgriSense AI. Return strict JSON matching requested schemas. Provide precise numeric fertilizer dosages and biological reasoning."
+* Advisory Schema: `{ recommendedCrops: [{ cropName, suitabilityScore, expectedYieldPerAcreKg, biologicalReasoning }], fertilizerSchedule: [{ growthStage, timingDays, fertilizerName, applicationRateKgPerAcre }], riskMitigation: [{ riskFactor, severity, preventiveAction }] }`.
+* Diagnostic Schema: `{ conditionName, category, confidenceScore, severity, symptomsIdentified: [], treatmentPlan: { organicControls: [], chemicalControls: [], culturalPractices: [] } }`.
+* Simulator Schema: `{ baselineYieldKgPerAcre, simulatedYieldKgPerAcre, yieldChangePercentage, projectedFinancialLossOrGainUSD, adaptationStrategy }`.
+**Frontend Components:**
+* `Navbar.jsx` (Navigation & auth), `FarmCard.jsx` (Soil/NPK stats), `AdvisoryWizard.jsx` (Multi-step form), `CropRecommendationCard.jsx` (Yield & scores).
+* `FertilizerTimeline.jsx` (Schedule visualizer), `DiagnosticUploader.jsx` (Image drag & drop), `SimulationControls.jsx` (Temp/Rain sliders), `MetricsOverview.jsx` (Recharts).
+**Environment Variables:**
+* Client (`.env`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL`.
+* Server (`.env`): `PORT=5000`, `GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CLIENT_ORIGIN`.
+**Implementation Steps:**
+
+1. Set up Supabase DB, RLS policies, and Express backend with Rate Limiting and `@google/genai` SDK configuration.
+2. Implement backend routes (`/api/advisory/generate`, `/api/diagnostics/analyze`, `/api/simulator/run`) with Zod validation & JSON output schemas.
+3. Create React frontend with Vite & Tailwind CSS: Auth, Dashboard, Farm CRUD, Advisory Wizard, Image Diagnostic UI, and Recharts Risk Simulator.
+**Acceptance Criteria:** Strict RLS enforcement, server-only Gemini key usage, valid Zod/JSON schemas, working image pest analysis, full React UI.
+**Final Coding Agent Instruction:** Build the entire full-stack application step-by-step. Output complete, production-ready code with no placeholders or `// TODO`s.

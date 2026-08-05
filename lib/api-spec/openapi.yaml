@@ -10,6 +10,16 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: dashboard
+    description: Dashboard overview operations
+  - name: farms
+    description: Farm management operations
+  - name: advisories
+    description: Crop advisory operations
+  - name: diagnostics
+    description: Crop diagnostics operations
+  - name: simulator
+    description: Climate simulation operations
 paths:
   /healthz:
     get:
@@ -24,7 +34,201 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get the farmer dashboard
+      responses:
+        "200":
+          description: Dashboard overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+  /farms:
+    get:
+      operationId: listFarms
+      tags: [farms]
+      summary: List farms
+      responses:
+        "200":
+          description: Farm list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Farm"
+    post:
+      operationId: createFarm
+      tags: [farms]
+      summary: Create a farm
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FarmInput"
+      responses:
+        "201":
+          description: Created farm
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Farm"
+  /farms/{farmId}:
+    get:
+      operationId: getFarm
+      tags: [farms]
+      summary: Get a farm
+      parameters:
+        - $ref: "#/components/parameters/FarmId"
+      responses:
+        "200":
+          description: Farm
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Farm"
+        "404":
+          description: Farm not found
+    patch:
+      operationId: updateFarm
+      tags: [farms]
+      summary: Update a farm
+      parameters:
+        - $ref: "#/components/parameters/FarmId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FarmUpdate"
+      responses:
+        "200":
+          description: Updated farm
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Farm"
+    delete:
+      operationId: deleteFarm
+      tags: [farms]
+      summary: Delete a farm
+      parameters:
+        - $ref: "#/components/parameters/FarmId"
+      responses:
+        "204":
+          description: Farm deleted
+  /advisories:
+    get:
+      operationId: listAdvisories
+      tags: [advisories]
+      summary: List recent advisories
+      responses:
+        "200":
+          description: Advisory list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Advisory"
+  /advisories/generate:
+    post:
+      operationId: generateAdvisory
+      tags: [advisories]
+      summary: Generate a soil-aware crop advisory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdvisoryInput"
+      responses:
+        "200":
+          description: Generated advisory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Advisory"
+  /advisories/{advisoryId}:
+    get:
+      operationId: getAdvisory
+      tags: [advisories]
+      summary: Get an advisory
+      parameters:
+        - name: advisoryId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Advisory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Advisory"
+  /diagnostics:
+    get:
+      operationId: listDiagnostics
+      tags: [diagnostics]
+      summary: List recent crop diagnostics
+      responses:
+        "200":
+          description: Diagnostic list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Diagnostic"
+  /diagnostics/analyze:
+    post:
+      operationId: analyzeDiagnostic
+      tags: [diagnostics]
+      summary: Analyze crop symptoms
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiagnosticInput"
+      responses:
+        "200":
+          description: Diagnostic result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Diagnostic"
+  /simulator/run:
+    post:
+      operationId: runSimulation
+      tags: [simulator]
+      summary: Run a climate risk simulation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulationInput"
+      responses:
+        "200":
+          description: Simulation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Simulation"
 components:
+  parameters:
+    FarmId:
+      name: farmId
+      in: path
+      required: true
+      schema:
+        type: string
   schemas:
     HealthStatus:
       type: object
@@ -33,4 +237,189 @@ components:
           type: string
       required:
         - status
+    Farm:
+      type: object
+      required: [id, name, location, sizeAcres, soilType, soilPh, nitrogenLevel, phosphorusLevel, potassiumLevel, irrigationType, healthScore]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        location: { type: string }
+        sizeAcres: { type: number }
+        soilType: { type: string }
+        soilPh: { type: number }
+        nitrogenLevel: { type: number }
+        phosphorusLevel: { type: number }
+        potassiumLevel: { type: number }
+        irrigationType: { type: string }
+        healthScore: { type: number }
+    FarmInput:
+      type: object
+      required: [name, location, sizeAcres, soilType, soilPh, nitrogenLevel, phosphorusLevel, potassiumLevel, irrigationType]
+      properties:
+        name: { type: string, minLength: 1 }
+        location: { type: string, minLength: 1 }
+        sizeAcres: { type: number, minimum: 0.1 }
+        soilType: { type: string }
+        soilPh: { type: number, minimum: 0, maximum: 14 }
+        nitrogenLevel: { type: number, minimum: 0 }
+        phosphorusLevel: { type: number, minimum: 0 }
+        potassiumLevel: { type: number, minimum: 0 }
+        irrigationType: { type: string }
+    FarmUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        location: { type: string, minLength: 1 }
+        sizeAcres: { type: number, minimum: 0.1 }
+        soilType: { type: string }
+        soilPh: { type: number, minimum: 0, maximum: 14 }
+        nitrogenLevel: { type: number, minimum: 0 }
+        phosphorusLevel: { type: number, minimum: 0 }
+        potassiumLevel: { type: number, minimum: 0 }
+        irrigationType: { type: string }
+    CropRecommendation:
+      type: object
+      required: [cropName, suitabilityScore, expectedYieldPerAcreKg, biologicalReasoning]
+      properties:
+        cropName: { type: string }
+        suitabilityScore: { type: number }
+        expectedYieldPerAcreKg: { type: number }
+        biologicalReasoning: { type: string }
+    FertilizerApplication:
+      type: object
+      required: [growthStage, timingDays, fertilizerName, applicationRateKgPerAcre]
+      properties:
+        growthStage: { type: string }
+        timingDays: { type: number }
+        fertilizerName: { type: string }
+        applicationRateKgPerAcre: { type: number }
+    RiskMitigation:
+      type: object
+      required: [riskFactor, severity, preventiveAction]
+      properties:
+        riskFactor: { type: string }
+        severity: { type: string }
+        preventiveAction: { type: string }
+    Advisory:
+      type: object
+      required: [id, farmId, farmName, targetSeason, farmerGoal, createdAt, recommendedCrops, fertilizerSchedule, riskMitigation]
+      properties:
+        id: { type: string }
+        farmId: { type: string }
+        farmName: { type: string }
+        targetSeason: { type: string }
+        farmerGoal: { type: string }
+        createdAt: { type: string }
+        recommendedCrops:
+          type: array
+          items: { $ref: "#/components/schemas/CropRecommendation" }
+        fertilizerSchedule:
+          type: array
+          items: { $ref: "#/components/schemas/FertilizerApplication" }
+        riskMitigation:
+          type: array
+          items: { $ref: "#/components/schemas/RiskMitigation" }
+    AdvisoryInput:
+      type: object
+      required: [farmId, targetSeason, farmerGoal]
+      properties:
+        farmId: { type: string }
+        targetSeason: { type: string }
+        farmerGoal: { type: string }
+    Diagnostic:
+      type: object
+      required: [id, farmId, farmName, createdAt, conditionName, category, confidenceScore, severity, symptomsIdentified, treatmentPlan]
+      properties:
+        id: { type: string }
+        farmId: { type: string }
+        farmName: { type: string }
+        createdAt: { type: string }
+        conditionName: { type: string }
+        category: { type: string }
+        confidenceScore: { type: number }
+        severity: { type: string }
+        symptomsIdentified:
+          type: array
+          items: { type: string }
+        treatmentPlan:
+          type: object
+          required: [organicControls, chemicalControls, culturalPractices]
+          properties:
+            organicControls:
+              type: array
+              items: { type: string }
+            chemicalControls:
+              type: array
+              items: { type: string }
+            culturalPractices:
+              type: array
+              items: { type: string }
+    DiagnosticInput:
+      type: object
+      required: [farmId]
+      properties:
+        farmId: { type: string }
+        symptomsDescription: { type: string }
+        imageBase64: { type: string }
+    Simulation:
+      type: object
+      required: [id, farmId, farmName, cropName, temperatureDelta, rainfallDeltaPct, baselineYieldKgPerAcre, simulatedYieldKgPerAcre, yieldChangePercentage, projectedFinancialLossOrGainUSD, adaptationStrategy, chart]
+      properties:
+        id: { type: string }
+        farmId: { type: string }
+        farmName: { type: string }
+        cropName: { type: string }
+        temperatureDelta: { type: number }
+        rainfallDeltaPct: { type: number }
+        baselineYieldKgPerAcre: { type: number }
+        simulatedYieldKgPerAcre: { type: number }
+        yieldChangePercentage: { type: number }
+        projectedFinancialLossOrGainUSD: { type: number }
+        adaptationStrategy: { type: string }
+        chart:
+          type: array
+          items:
+            type: object
+            required: [label, baseline, simulated]
+            properties:
+              label: { type: string }
+              baseline: { type: number }
+              simulated: { type: number }
+    SimulationInput:
+      type: object
+      required: [farmId, cropName, temperatureDelta, rainfallDeltaPct]
+      properties:
+        farmId: { type: string }
+        cropName: { type: string }
+        temperatureDelta: { type: number }
+        rainfallDeltaPct: { type: number }
+    Dashboard:
+      type: object
+      required: [farms, advisories, diagnostics, latestAdvisory, latestDiagnostic, metrics]
+      properties:
+        farms:
+          type: array
+          items: { $ref: "#/components/schemas/Farm" }
+        advisories:
+          type: array
+          items: { $ref: "#/components/schemas/Advisory" }
+        diagnostics:
+          type: array
+          items: { $ref: "#/components/schemas/Diagnostic" }
+        latestAdvisory:
+          anyOf:
+            - $ref: "#/components/schemas/Advisory"
+            - type: "null"
+        latestDiagnostic:
+          anyOf:
+            - $ref: "#/components/schemas/Diagnostic"
+            - type: "null"
+        metrics:
+          type: object
+          required: [totalAcres, averageHealthScore, recommendationsThisSeason, openRisks]
+          properties:
+            totalAcres: { type: number }
+            averageHealthScore: { type: number }
+            recommendationsThisSeason: { type: number }
+            openRisks: { type: number }
 
